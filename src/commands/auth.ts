@@ -206,7 +206,8 @@ export function whoamiCommand(flags: Flags): number {
     const ctx = resolveContext(flags);
     lines.push(`project  : ${ctx.project}`, `env      : ${ctx.env}`);
   } catch (err) {
-    lines.push(`contexte : ${(err as Error).message.split("\n")[0]}`);
+    // Toutes les lignes : « Contexte incomplet — manque : » n'apprend rien seul.
+    lines.push(`contexte : ${(err as Error).message.replace(/\n/g, "\n           ")}`);
   }
   process.stdout.write(lines.join("\n") + "\n");
   return 0;

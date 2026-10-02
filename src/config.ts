@@ -91,7 +91,7 @@ const PROJECT_FILE = ".physalis.json"; // à la doppler.yaml, cherché en remont
 export const CLI_TOKEN_PREFIX = "sv_cli_";
 
 /** PHYSALIS_CONFIG_DIR permet un profil séparé (et isole les tests). */
-function configDir(): string {
+export function configDir(): string {
   return process.env.PHYSALIS_CONFIG_DIR ?? join(homedir(), ".physalis");
 }
 
@@ -320,4 +320,22 @@ export function resolveContext(flags: Flags, now: number = Date.now()): Context 
   }
 
   return { url: url!, token: token!, project: project!, env: envName! };
+}
+
+/**
+ * Le jeton courant d'une instance, relu à chaque appel (l'agent SSH tourne
+ * longtemps : un nouveau `physalis login` doit être pris sans redémarrage).
+ * Dans le shell d'un agent IA : la session IA seulement. null si aucune
+ * session, ou session expirée. PHYSALIS_TOKEN prime, comme partout.
+ */
+export function tokenForUrl(url: string, now: number = Date.now()): string | null {
+  if (process.env.PHYSALIS_TOKEN) return process.env.PHYSALIS_TOKEN;
+  const cfg = readStoredConfig();
+  const key = normalizeUrl(url);
+  const instance = isAgentShell() ? cfg.aiInstances?.[key] : cfg.instances[key];
+  if (!instance) return null;
+  if (instance.kind === "cli" && instance.expiresAt !== undefined && instance.expiresAt * 1000 <= now) {
+    return null;
+  }
+  return instanceToken(key, instance);
 }

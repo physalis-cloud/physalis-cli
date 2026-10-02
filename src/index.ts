@@ -8,6 +8,7 @@ import { secretsListCommand, secretsGetCommand } from "./commands/secrets.js";
 import { exportCommand } from "./commands/export.js";
 import { pullCommand } from "./commands/pull.js";
 import { aiRulesCommand } from "./commands/ai-rules.js";
+import { sshAgentCommand } from "./commands/ssh-agent.js";
 import { loginCommand, logoutCommand, whoamiCommand } from "./commands/auth.js";
 
 const HELP = `physalis — gestionnaire de secrets self-host (CLI)
@@ -23,6 +24,7 @@ Usage :
   physalis export [--format=env|json] [-p <project>] [-e <env>]
   physalis pull [--output <fichier>] [-p <project>] [-e <env>]
   physalis ai-rules
+  physalis ssh-agent [start|stop|status] [--url <url>]
 
 Options communes :
   -p, --project   projet (sinon PHYSALIS_PROJECT, .physalis.json, config)
@@ -46,6 +48,9 @@ Agent IA (Claude Code) : « physalis ai-rules » donne les règles de refus à
 coller dans .claude/settings.json, puis « physalis login --ai » (depuis TON
 terminal) ouvre une session à part, limitée à ce que tu coches. Dans le shell
 de l'agent (CLAUDECODE=1), la CLI n'utilise que cette session.
+
+Agent SSH : « physalis ssh-agent start » sert les clés SSH de ton coffre au
+client ssh ; Physalis signe à leur place, aucune clé n'existe sur le poste.
 
 Le héros : « physalis run -- node app.js » injecte les secrets en variables
 d'env du process, sans jamais écrire de fichier sur le disque.`;
@@ -139,6 +144,8 @@ async function main(): Promise<number> {
       return await pullCommand(flags);
     case "ai-rules":
       return aiRulesCommand();
+    case "ssh-agent":
+      return await sshAgentCommand(positionals[0], flags);
     default:
       process.stderr.write(`Commande inconnue : « ${command} ». Voir « physalis --help ».\n`);
       return 2;

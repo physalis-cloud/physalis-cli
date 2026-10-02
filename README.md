@@ -44,6 +44,7 @@ physalis run -- npm run dev
 | `physalis secrets get <KEY>` | Une valeur brute (scripting). |
 | `physalis export [--format=env\|json]` | Sortie stdout. ⚠️ `physalis export > .env` recrée le fichier en clair que `run` évite. |
 | `physalis login --ai` | Ouvre une session **agent IA** (ex. Claude Code) : périmètre coché dans le navigateur, voir plus bas. |
+| `physalis ssh-agent [start\|stop\|status]` | Agent SSH : sert les clés SSH du coffre au client `ssh`, Physalis signe à leur place. |
 | `physalis ai-rules` | Affiche les règles de refus à coller dans `.claude/settings.json`. |
 | `physalis pull [--output <fichier>]` | Écrit le `.env` d'un environnement **de dev** pour travailler hors ligne (voir plus bas). |
 
@@ -76,6 +77,41 @@ interactif (couleurs, invites) et l'ordre entre sortie standard et sortie
 d'erreur n'est plus garanti ; une valeur **transformée** avant d'être affichée
 (base64, découpée, écrite dans un fichier) n'est pas reconnue. C'est un filet
 contre l'affichage accidentel, pas une barrière.
+
+## Agent SSH : `physalis ssh-agent`
+
+Les clés SSH vivent dans le coffre (page **Coffre → Clés SSH** : génère-en une,
+ou importe la tienne puis supprime-la de `~/.ssh`). L'agent les sert au client
+`ssh` **sans les détenir** : il transmet chaque demande de signature à
+Physalis, qui signe et journalise (qui, quelle clé, quel compte SSH, quand).
+
+```bash
+physalis ssh-agent start     # démon détaché ; affiche le chemin du socket
+```
+
+Puis, hôte par hôte (recommandé : le reste garde ton agent habituel) :
+
+```
+# ~/.ssh/config
+Host github.com prod-*
+  IdentityAgent ~/.physalis/agent.sock
+```
+
+ou pour tout le shell : `export SSH_AUTH_SOCK=~/.physalis/agent.sock`.
+`ssh`, `git push` et la signature de commits (`gpg.format=ssh`) passent alors
+par Physalis. `physalis ssh-agent status` montre l'état et les clés,
+`physalis ssh-agent stop` l'arrête ; journal (sans secret) :
+`~/.physalis/agent.log`.
+
+- Couper la session (`physalis logout`, ou Compte → Sessions CLI) coupe
+  l'agent à la connexion suivante, sans le redémarrer ; un nouveau `login`
+  est pris tout seul.
+- RSA : uniquement `rsa-sha2-256/512` (SHA-1 refusé). Aucune clé ne s'ajoute par
+  `ssh-add` : elles vivent dans le coffre.
+- **Hors ligne, ou Physalis injoignable : pas de signature.** Garde une clé de
+  secours hors Physalis pour tes serveurs critiques.
+- Une session agent IA (`login --ai`) n'a pas accès aux clés SSH.
+- Windows : à venir (named pipe).
 
 ## Travailler avec un agent IA (Claude Code)
 
