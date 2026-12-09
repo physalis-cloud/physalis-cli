@@ -44,21 +44,30 @@ function quote(value: string): string {
   return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n")}"`;
 }
 
-export function formatAccounts(accounts: AppAccount[], format: "json" | "env"): string {
-  if (format === "json") {
-    const out = accounts.map((a) => ({ name: a.name, username: a.username, password: a.password }));
-    return JSON.stringify(out, null, 2) + "\n";
-  }
+/**
+ * Les variables d'un lot de comptes, dans l'ordre : `<PRÉFIXE>_USERNAME`,
+ * `<PRÉFIXE>_PASSWORD`. Partagé par `--format env` et `physalis run --accounts`.
+ */
+export function accountEnvVars(accounts: AppAccount[]): [string, string][] {
   const seen = new Map<string, number>();
-  const lines: string[] = [];
+  const vars: [string, string][] = [];
   for (const a of accounts) {
     let prefix = envPrefix(a.name);
     // Deux comptes au même nom normalisé : suffixe _2, _3… plutôt qu'écraser.
     const n = (seen.get(prefix) ?? 0) + 1;
     seen.set(prefix, n);
     if (n > 1) prefix = `${prefix}_${n}`;
-    lines.push(`${prefix}_USERNAME=${quote(a.username)}`, `${prefix}_PASSWORD=${quote(a.password)}`);
+    vars.push([`${prefix}_USERNAME`, a.username], [`${prefix}_PASSWORD`, a.password]);
   }
+  return vars;
+}
+
+export function formatAccounts(accounts: AppAccount[], format: "json" | "env"): string {
+  if (format === "json") {
+    const out = accounts.map((a) => ({ name: a.name, username: a.username, password: a.password }));
+    return JSON.stringify(out, null, 2) + "\n";
+  }
+  const lines = accountEnvVars(accounts).map(([k, v]) => `${k}=${quote(v)}`);
   return lines.length ? lines.join("\n") + "\n" : "";
 }
 
@@ -67,7 +76,9 @@ export async function accountsCommand(
 ): Promise<number> {
   if (isAgentShell()) {
     process.stderr.write(
-      "Refusé : `physalis accounts` n'est pas disponible pour un agent IA (mots de passe en clair).\n",
+      "Refusé : `physalis accounts` n'est pas disponible pour un agent IA (mots de passe en clair).\n" +
+        "  Pour lancer des tests avec ces comptes : `physalis run --accounts -- <commande>`\n" +
+        "  (valeurs injectées en variables d'environnement, masquées dans la sortie).\n",
     );
     return 2;
   }

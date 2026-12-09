@@ -10,6 +10,8 @@ export const AI_DENY_RULES: readonly string[] = [
   "Bash(physalis secrets:*)",
   "Bash(physalis export:*)",
   "Bash(physalis pull:*)",
+  // Comptes applicatifs en clair ; l'agent passe par `physalis run --accounts`.
+  "Bash(physalis accounts:*)",
   "Bash(physalis login --token:*)",
   "Bash(printenv:*)",
   "Bash(env)",

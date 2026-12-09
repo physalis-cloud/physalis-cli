@@ -7,6 +7,7 @@ test("les règles de refus couvrent ce qui affiche ou écrit des valeurs", () =>
     "Bash(physalis secrets:*)",
     "Bash(physalis export:*)",
     "Bash(physalis pull:*)",
+    "Bash(physalis accounts:*)",
     "Bash(printenv:*)",
     "Read(~/.physalis/**)",
   ]) {

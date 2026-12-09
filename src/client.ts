@@ -96,8 +96,14 @@ export async function fetchAccounts(opts: {
   token: string;
   project: string;
   tag?: string;
+  /** `run` : comptes injectés dans `physalis run --accounts`, seul usage ouvert à un agent IA. */
+  purpose?: "run";
 }): Promise<{ accounts: AppAccount[]; notReadable: number }> {
-  const qs = new URLSearchParams({ project: opts.project, ...(opts.tag ? { tag: opts.tag } : {}) });
+  const qs = new URLSearchParams({
+    project: opts.project,
+    ...(opts.tag ? { tag: opts.tag } : {}),
+    ...(opts.purpose ? { purpose: opts.purpose } : {}),
+  });
   let res: Response;
   try {
     res = await fetch(`${opts.url}/api/cli/accounts?${qs}`, {
@@ -114,7 +120,16 @@ export async function fetchAccounts(opts: {
     const body = (await res.clone().json().catch(() => null)) as { reason?: string } | null;
     if (body?.reason === "ai_accounts_not_granted") {
       throw new PhysalisApiError(
-        "Refusé : une session agent IA ne lit pas les comptes applicatifs.",
+        `Refusé : cette session agent IA n'a pas reçu les comptes applicatifs de ${opts.project}.\n` +
+          "  Depuis TON terminal : `physalis logout --ai && physalis login --ai`, puis coche\n" +
+          "  « Comptes applicatifs » sous ce projet dans le navigateur.",
+        403,
+      );
+    }
+    if (body?.reason === "ai_accounts_read") {
+      throw new PhysalisApiError(
+        "Refusé : un agent IA ne lit pas les comptes applicatifs en clair.\n" +
+          "  Utilise `physalis run --accounts -- <commande>` (valeurs masquées dans la sortie).",
         403,
       );
     }

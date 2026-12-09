@@ -19,7 +19,7 @@ Usage :
   physalis login --token <sv_…> [--url <url>] [-p <project>] [-e <env>]
   physalis logout [--url <url>] [--ai]
   physalis whoami [--url <url>]
-  physalis run [--mask] [-p <project>] [-e <env>] -- <commande...>
+  physalis run [--mask] [--accounts [--tag <tag>]] [-p <project>] [-e <env>] -- <commande...>
   physalis secrets [--reveal] [-p <project>] [-e <env>]
   physalis secrets get <KEY> [-p <project>] [-e <env>]
   physalis export [--format=env|json] [-p <project>] [-e <env>]
@@ -38,7 +38,9 @@ Options communes :
                   (d'office dans le shell d'un agent IA)
       --output    pull : fichier à écrire (défaut : .env à la racine du projet)
                   accounts : fichier à écrire (défaut : la sortie standard)
-      --tag       accounts : seulement les comptes qui portent ce tag
+      --accounts  run : injecter aussi les comptes applicatifs lisibles par la
+                  CLI (<COMPTE>_USERNAME / <COMPTE>_PASSWORD, mots de passe masqués)
+      --tag       accounts, run --accounts : seulement les comptes de ce tag
       --ai        login/logout : session AGENT IA (ex. Claude Code), périmètre
                   choisi dans le navigateur, dev uniquement, lecture seule
   -h, --help      cette aide
@@ -55,6 +57,8 @@ de l'agent (CLAUDECODE=1), la CLI n'utilise que cette session.
 
 Comptes de test : « physalis accounts » rend les comptes de l'onglet Accès
 cochés « Lisible par la CLI » (un objet par compte : name, username, password).
+Un agent IA ne les lit pas en clair : « physalis run --accounts -- <cmd> » les
+injecte, si tu as coché « Comptes applicatifs » en approuvant sa session.
 
 Agent SSH : « physalis ssh-agent start » sert les clés SSH de ton coffre au
 client ssh ; Physalis signe à leur place, aucune clé n'existe sur le poste.
@@ -74,6 +78,7 @@ const OPTIONS = {
   tag: { type: "string" },
   ai: { type: "boolean" },
   mask: { type: "boolean" },
+  accounts: { type: "boolean" },
   help: { type: "boolean", short: "h" },
 } as const;
 
@@ -91,6 +96,7 @@ function parse(argv: string[]) {
     tag?: string;
     ai?: boolean;
     mask?: boolean;
+    accounts?: boolean;
   } = {
     project: values.project,
     env: values.env,
@@ -103,6 +109,7 @@ function parse(argv: string[]) {
     tag: values.tag,
     ai: values.ai,
     mask: values.mask,
+    accounts: values.accounts,
   };
   return { flags, positionals, help: values.help === true };
 }
