@@ -47,12 +47,13 @@ physalis run -- npm run dev
 | `physalis ssh-agent [start\|stop\|status]` | Agent SSH : sert les clés SSH du coffre au client `ssh`, Physalis signe à leur place. |
 | `physalis ai-rules` | Affiche les règles de refus à coller dans `.claude/settings.json`. |
 | `physalis pull [--output <fichier>]` | Écrit le `.env` d'un environnement **de dev** pour travailler hors ligne (voir plus bas). |
+| `physalis accounts [--tag <t>] [--format=json\|env] [--output <fichier>]` | Comptes de l'onglet Accès cochés « Lisible par la CLI » (comptes de test), voir plus bas. Session `physalis login` uniquement. |
 
 ## Travailler hors ligne : `physalis pull`
 
 `physalis run` a besoin du réseau. Pour coder sans connexion, `physalis pull`
-écrit le `.env` du projet — **et c'est la seule commande qui écrit des secrets
-en clair sur le disque**, donc elle refuse :
+écrit le `.env` du projet — **c'est, avec `physalis accounts --output`, la
+seule commande qui écrit des secrets en clair sur le disque**, donc elle refuse :
 
 - tout environnement qui n'est pas de développement (`development`, `dev`,
   `local`, `test`, `testing`, `sandbox`) — l'instance le refuse aussi ;
@@ -63,6 +64,23 @@ Le fichier est écrit en `0600` à la racine du projet (dossier du
 `.physalis.json`), ou là où `--output` l'indique. Chaque `pull` apparaît dans le
 journal d'audit comme un export. Supprime le fichier dès que tu n'en as plus
 besoin.
+
+## Comptes de test : `physalis accounts`
+
+Rend les comptes applicatifs de l'onglet **Accès** du projet (un objet par
+compte : `name`, `username`, `password`), pour recréer par exemple le fichier
+des comptes de tes tests de bout en bout sur un nouveau poste.
+
+```bash
+physalis accounts --tag test --output e2e/accounts.json
+physalis accounts --format env     # ADMIN_USERNAME=… / ADMIN_PASSWORD=…
+```
+
+Seuls sortent les comptes cochés **« Lisible par la CLI »** dans l'onglet Accès
+(bouton « Accès CLI » pour en cocher plusieurs) ; les autres sont seulement
+comptés. Session `physalis login` uniquement (pas de token machine), refusé
+dans le shell d'un agent IA. Avec `--output` : fichier ignoré par git exigé,
+écrit en `0600`. Chaque compte rendu est tracé (`ACCOUNT_REVEAL`).
 
 ## Masquer les secrets dans la sortie : `--mask`
 

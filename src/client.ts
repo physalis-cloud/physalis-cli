@@ -1,5 +1,6 @@
 // Client API mince sur le contrat REST self-host. ZÉRO logique métier —
-// juste un wrapper typé sur `GET /api/secrets/{project}/{env}` (Bearer).
+// des wrappers typés sur `GET /api/secrets/{project}/{env}` et
+// `GET /api/cli/accounts` (Bearer).
 // Le contrat doit rester stable : on ne couple à aucun endpoint interne.
 
 import type { Context } from "./config.js";
@@ -74,4 +75,72 @@ export async function fetchSecrets(
     throw new PhysalisApiError("Réponse API inattendue (pas de champ `secrets`).", res.status);
   }
   return data.secrets;
+}
+
+export type AppAccount = {
+  name: string;
+  username: string;
+  password: string;
+  tags: string[];
+  url: string | null;
+};
+
+/**
+ * Comptes applicatifs (onglet « Accès ») d'un projet, cochés « Lisible par la
+ * CLI » — `GET /api/cli/accounts`. Session `physalis login` uniquement : un
+ * token machine `sv_` n'y a pas accès. `notReadable` = comptes du projet (et
+ * du tag) que personne n'a autorisés pour la CLI : jamais rendus, comptés.
+ */
+export async function fetchAccounts(opts: {
+  url: string;
+  token: string;
+  project: string;
+  tag?: string;
+}): Promise<{ accounts: AppAccount[]; notReadable: number }> {
+  const qs = new URLSearchParams({ project: opts.project, ...(opts.tag ? { tag: opts.tag } : {}) });
+  let res: Response;
+  try {
+    res = await fetch(`${opts.url}/api/cli/accounts?${qs}`, {
+      headers: { authorization: `Bearer ${opts.token}` },
+    });
+  } catch (err) {
+    throw new PhysalisApiError(`Connexion impossible à ${opts.url} (${(err as Error).message})`, 0);
+  }
+
+  if (res.status === 401) {
+    throw new PhysalisApiError("Session invalide ou expirée (401). Relance `physalis login`.", 401);
+  }
+  if (res.status === 403) {
+    const body = (await res.clone().json().catch(() => null)) as { reason?: string } | null;
+    if (body?.reason === "ai_accounts_not_granted") {
+      throw new PhysalisApiError(
+        "Refusé : une session agent IA ne lit pas les comptes applicatifs.",
+        403,
+      );
+    }
+    throw new PhysalisApiError(
+      `Accès refusé (403) au projet ${opts.project} — ton compte n'a pas accès à ce projet.`,
+      403,
+    );
+  }
+  if (res.status === 404) {
+    throw new PhysalisApiError(
+      `Projet introuvable (404) : ${opts.project}. Vérifie --project, ou que l'instance expose \`/api/cli/accounts\` (Physalis à jour).`,
+      404,
+    );
+  }
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new PhysalisApiError(
+      `Erreur API ${res.status} sur ${opts.project}${body ? ` : ${body.slice(0, 200)}` : ""}`,
+      res.status,
+    );
+  }
+  const data = (await res.json().catch(() => null)) as
+    | { accounts?: AppAccount[]; notReadable?: number }
+    | null;
+  if (!data || !Array.isArray(data.accounts)) {
+    throw new PhysalisApiError("Réponse API inattendue (pas de champ `accounts`).", res.status);
+  }
+  return { accounts: data.accounts, notReadable: data.notReadable ?? 0 };
 }

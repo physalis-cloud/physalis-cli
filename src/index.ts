@@ -9,6 +9,7 @@ import { exportCommand } from "./commands/export.js";
 import { pullCommand } from "./commands/pull.js";
 import { aiRulesCommand } from "./commands/ai-rules.js";
 import { sshAgentCommand } from "./commands/ssh-agent.js";
+import { accountsCommand } from "./commands/accounts.js";
 import { loginCommand, logoutCommand, whoamiCommand } from "./commands/auth.js";
 
 const HELP = `physalis — gestionnaire de secrets self-host (CLI)
@@ -23,6 +24,7 @@ Usage :
   physalis secrets get <KEY> [-p <project>] [-e <env>]
   physalis export [--format=env|json] [-p <project>] [-e <env>]
   physalis pull [--output <fichier>] [-p <project>] [-e <env>]
+  physalis accounts [--tag <tag>] [--format=json|env] [--output <fichier>] [-p <project>]
   physalis ai-rules
   physalis ssh-agent [start|stop|status] [--url <url>]
 
@@ -35,6 +37,8 @@ Options communes :
       --mask      run : remplacer les valeurs des secrets dans la sortie
                   (d'office dans le shell d'un agent IA)
       --output    pull : fichier à écrire (défaut : .env à la racine du projet)
+                  accounts : fichier à écrire (défaut : la sortie standard)
+      --tag       accounts : seulement les comptes qui portent ce tag
       --ai        login/logout : session AGENT IA (ex. Claude Code), périmètre
                   choisi dans le navigateur, dev uniquement, lecture seule
   -h, --help      cette aide
@@ -48,6 +52,9 @@ Agent IA (Claude Code) : « physalis ai-rules » donne les règles de refus à
 coller dans .claude/settings.json, puis « physalis login --ai » (depuis TON
 terminal) ouvre une session à part, limitée à ce que tu coches. Dans le shell
 de l'agent (CLAUDECODE=1), la CLI n'utilise que cette session.
+
+Comptes de test : « physalis accounts » rend les comptes de l'onglet Accès
+cochés « Lisible par la CLI » (un objet par compte : name, username, password).
 
 Agent SSH : « physalis ssh-agent start » sert les clés SSH de ton coffre au
 client ssh ; Physalis signe à leur place, aucune clé n'existe sur le poste.
@@ -64,6 +71,7 @@ const OPTIONS = {
   format: { type: "string" },
   "no-browser": { type: "boolean" },
   output: { type: "string" },
+  tag: { type: "string" },
   ai: { type: "boolean" },
   mask: { type: "boolean" },
   help: { type: "boolean", short: "h" },
@@ -80,6 +88,7 @@ function parse(argv: string[]) {
     format?: string;
     noBrowser?: boolean;
     output?: string;
+    tag?: string;
     ai?: boolean;
     mask?: boolean;
   } = {
@@ -91,6 +100,7 @@ function parse(argv: string[]) {
     format: values.format,
     noBrowser: values["no-browser"],
     output: values.output,
+    tag: values.tag,
     ai: values.ai,
     mask: values.mask,
   };
@@ -142,6 +152,8 @@ async function main(): Promise<number> {
       return await exportCommand(flags);
     case "pull":
       return await pullCommand(flags);
+    case "accounts":
+      return await accountsCommand(flags);
     case "ai-rules":
       return aiRulesCommand();
     case "ssh-agent":
