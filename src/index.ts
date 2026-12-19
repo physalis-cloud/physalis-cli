@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // physalis — CLI self-host. Dispatch + parsing (zéro dépendance).
 
-import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import type { Flags } from "./config.js";
 import { runCommand } from "./commands/run.js";
@@ -12,6 +11,8 @@ import { aiRulesCommand } from "./commands/ai-rules.js";
 import { sshAgentCommand } from "./commands/ssh-agent.js";
 import { accountsCommand } from "./commands/accounts.js";
 import { loginCommand, logoutCommand, whoamiCommand } from "./commands/auth.js";
+import { CLI_VERSION } from "./version.js";
+import { startUpdateCheck } from "./update-check.js";
 
 const HELP = `physalis — gestionnaire de secrets self-host (CLI)
 
@@ -29,6 +30,10 @@ Usage :
   physalis ai-rules
   physalis ssh-agent [start|stop|status] [--url <url>]
   physalis --version
+
+Nouvelle version : la CLI vérifie au plus une fois par jour et le signale à la fin
+des commandes (pas en CI, ni hors terminal, ni chez un agent IA) ;
+PHYSALIS_NO_UPDATE_CHECK=1 la fait taire.
 
 Options communes :
   -p, --project   projet (sinon PHYSALIS_PROJECT, .physalis.json, config)
@@ -119,12 +124,6 @@ function parse(argv: string[]) {
   return { flags, positionals, help: values.help === true };
 }
 
-/** Version du paquet installé : package.json est toujours livré avec dist/. */
-function cliVersion(): string {
-  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
-  return pkg.version;
-}
-
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   const command = argv[0];
@@ -135,7 +134,7 @@ async function main(): Promise<number> {
   }
 
   if (command === "--version" || command === "-v" || command === "version") {
-    process.stdout.write(cliVersion() + "\n");
+    process.stdout.write(CLI_VERSION + "\n");
     return 0;
   }
 
@@ -187,8 +186,14 @@ async function main(): Promise<number> {
   }
 }
 
+// Vérification de nouvelle version en parallèle ; l'avis sort après la commande.
+const finishUpdateCheck = startUpdateCheck();
+
 main()
-  .then((code) => process.exit(code))
+  .then(async (code) => {
+    await finishUpdateCheck();
+    process.exit(code);
+  })
   .catch((err: unknown) => {
     process.stderr.write(`physalis: ${err instanceof Error ? err.message : String(err)}\n`);
     process.exit(1);

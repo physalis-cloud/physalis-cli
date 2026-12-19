@@ -13,6 +13,8 @@
 // Le jeton n'est créé qu'au poll qui suit l'approbation, et rendu une seule
 // fois : l'instance n'en garde que le hash.
 
+import { USER_AGENT } from "./version.js";
+
 export type DeviceStart = {
   deviceCode: string;
   userCode: string;
@@ -59,7 +61,7 @@ async function postJson(
   try {
     res = await deps.fetch(url, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "user-agent": USER_AGENT },
       body: JSON.stringify(body),
     });
   } catch (err) {
@@ -157,7 +159,7 @@ export async function revokeSession(
   try {
     const res = await deps.fetch(`${baseUrl}/api/cli/session`, {
       method: "DELETE",
-      headers: { authorization: `Bearer ${token}` },
+      headers: { authorization: `Bearer ${token}`, "user-agent": USER_AGENT },
     });
     return res.ok;
   } catch {

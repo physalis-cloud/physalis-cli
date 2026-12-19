@@ -181,6 +181,24 @@ de `~/.physalis/` dans sa liste de refus (Hermes : `approvals.deny` de
 > de la session (12 h). Ne te connecte pas avec ta propre session sur le compte
 > système où tourne l'agent : un `unset` suffirait à la lui rendre.
 
+## Nouvelle version
+
+Au plus une fois par jour, la CLI demande à npm la dernière version publiée
+(sans rien envoyer d'autre que la requête) et, s'il y en a une plus récente, le
+signale à la fin des commandes :
+
+```
+physalis 0.6.0 est disponible (tu as 0.5.1). Mise à jour : npm i -g physalis-cli@latest
+```
+
+Pas de vérification en CI, hors terminal (tube, script) ni dans le shell d'un
+agent IA. `PHYSALIS_NO_UPDATE_CHECK=1` la coupe. La réponse est gardée dans
+`~/.physalis/update-check.json`.
+
+Chaque appel à l'instance porte la version de la CLI (`User-Agent:
+physalis-cli/<version>`) : la page **Compte → Sessions CLI** la montre, et
+signale une session dont la CLI est en retard.
+
 ## Plusieurs projets, plusieurs instances
 
 Les accès sont rangés **par instance** (URL) dans `~/.physalis/config.json`.

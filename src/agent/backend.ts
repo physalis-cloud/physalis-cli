@@ -12,6 +12,7 @@
 
 import { createHash } from "node:crypto";
 import type { Backend, Identity } from "./protocol.js";
+import { USER_AGENT } from "../version.js";
 
 export type Logger = (line: string) => void;
 
@@ -39,7 +40,7 @@ export class HttpBackend implements Backend {
     try {
       const res = await this.fetchImpl(`${this.baseUrl}${path}`, {
         ...init,
-        headers: { ...(init?.headers ?? {}), authorization: `Bearer ${token}` },
+        headers: { ...(init?.headers ?? {}), authorization: `Bearer ${token}`, "user-agent": USER_AGENT },
       });
       if (res.status === 401) this.log("session expirée ou coupée : relance `physalis login`");
       else if (res.status === 403) this.log(`refusé par l'instance (${path}) : ${await res.clone().text()}`);

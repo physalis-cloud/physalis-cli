@@ -4,6 +4,7 @@
 // Le contrat doit rester stable : on ne couple à aucun endpoint interne.
 
 import type { Context } from "./config.js";
+import { USER_AGENT } from "./version.js";
 
 export class PhysalisApiError extends Error {
   constructor(
@@ -31,7 +32,7 @@ export async function fetchSecrets(
   let res: Response;
   try {
     res = await fetch(url, {
-      headers: { authorization: `Bearer ${ctx.token}` },
+      headers: { authorization: `Bearer ${ctx.token}`, "user-agent": USER_AGENT },
     });
   } catch (err) {
     throw new PhysalisApiError(
@@ -107,7 +108,7 @@ export async function fetchAccounts(opts: {
   let res: Response;
   try {
     res = await fetch(`${opts.url}/api/cli/accounts?${qs}`, {
-      headers: { authorization: `Bearer ${opts.token}` },
+      headers: { authorization: `Bearer ${opts.token}`, "user-agent": USER_AGENT },
     });
   } catch (err) {
     throw new PhysalisApiError(`Connexion impossible à ${opts.url} (${(err as Error).message})`, 0);

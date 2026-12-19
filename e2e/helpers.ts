@@ -11,7 +11,7 @@ import type { AddressInfo } from "node:net";
 
 const CLI = resolve(import.meta.dirname, "..", "dist", "index.js");
 
-export type Request = { method: string; path: string; authorization?: string; body: unknown };
+export type Request = { method: string; path: string; authorization?: string; userAgent?: string; body: unknown };
 
 export type FakeInstance = {
   url: string;
@@ -50,7 +50,7 @@ export async function startFakeInstance(opts: FakeOptions): Promise<FakeInstance
     const url = new URL(req.url ?? "/", "http://localhost");
     const body = await readBody(req);
     const authorization = req.headers.authorization;
-    requests.push({ method: req.method ?? "", path: url.pathname + url.search, authorization, body });
+    requests.push({ method: req.method ?? "", path: url.pathname + url.search, authorization, userAgent: req.headers["user-agent"], body });
     const bearer = authorization?.replace(/^Bearer /, "");
 
     if (req.method === "POST" && url.pathname === "/api/cli/device/start") {

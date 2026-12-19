@@ -34,7 +34,8 @@ test("login ouvre une session CLI une fois le code approuvé", async () => {
   assert.equal(res.code, 0, res.stderr);
   assert.match(res.stderr, /ABCD-EFGH/);
   assert.match(res.stderr, /Connecté à .* en tant que dev@exemple\.fr/);
-  assert.ok(instance.requests.some((r) => r.path === "/api/cli/device/start"));
+  const start = instance.requests.find((r) => r.path === "/api/cli/device/start");
+  assert.match(start?.userAgent ?? "", /^physalis-cli\//, "le login porte la version de la CLI");
 });
 
 test("whoami décrit la session et le contexte", async () => {
@@ -52,6 +53,8 @@ test("run injecte les secrets dans la commande et propage son code de sortie", a
   assert.equal(res.code, 7, res.stderr);
   const call = instance.requests.find((r) => r.path === "/api/secrets/demo/dev");
   assert.equal(call?.authorization, `Bearer ${SESSION}`);
+  // La version de la CLI voyage avec chaque appel (Compte → Sessions CLI).
+  assert.match(call?.userAgent ?? "", /^physalis-cli\/\d+\.\d+\.\d+ \(node /);
 });
 
 test("run --mask remplace les valeurs des secrets dans la sortie", async () => {
