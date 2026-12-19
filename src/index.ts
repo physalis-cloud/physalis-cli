@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // physalis — CLI self-host. Dispatch + parsing (zéro dépendance).
 
+import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import type { Flags } from "./config.js";
 import { runCommand } from "./commands/run.js";
@@ -27,6 +28,7 @@ Usage :
   physalis accounts [--tag <tag>] [--format=json|env] [--output <fichier>] [-p <project>]
   physalis ai-rules
   physalis ssh-agent [start|stop|status] [--url <url>]
+  physalis --version
 
 Options communes :
   -p, --project   projet (sinon PHYSALIS_PROJECT, .physalis.json, config)
@@ -117,12 +119,23 @@ function parse(argv: string[]) {
   return { flags, positionals, help: values.help === true };
 }
 
+/** Version du paquet installé : package.json est toujours livré avec dist/. */
+function cliVersion(): string {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
+  return pkg.version;
+}
+
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   const command = argv[0];
 
   if (!command || command === "--help" || command === "-h" || command === "help") {
     process.stdout.write(HELP + "\n");
+    return 0;
+  }
+
+  if (command === "--version" || command === "-v" || command === "version") {
+    process.stdout.write(cliVersion() + "\n");
     return 0;
   }
 

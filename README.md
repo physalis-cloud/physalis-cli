@@ -43,6 +43,7 @@ physalis run -- npm run dev
 | `physalis secrets [--reveal]` | Liste les **clés** (valeurs masquées sauf `--reveal`). |
 | `physalis secrets get <KEY>` | Une valeur brute (scripting). |
 | `physalis export [--format=env\|json]` | Sortie stdout. ⚠️ `physalis export > .env` recrée le fichier en clair que `run` évite. |
+| `physalis --version` | Version installée (aussi `-v`). |
 | `physalis login --ai` | Ouvre une session **agent IA** (ex. Claude Code) : périmètre coché dans le navigateur, voir plus bas. |
 | `physalis ssh-agent [start\|stop\|status]` | Agent SSH : sert les clés SSH du coffre au client `ssh`, Physalis signe à leur place. |
 | `physalis ai-rules` | Affiche les règles de refus à coller dans `.claude/settings.json`. |
