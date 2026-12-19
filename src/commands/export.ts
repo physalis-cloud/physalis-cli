@@ -2,7 +2,7 @@
 // Successeur de scripts/inject-secrets.sh pour le pattern docker-compose :
 // l'écriture disque est OPT-IN (`physalis export > .env`), jamais implicite.
 
-import { resolveContext, type Flags } from "../config.js";
+import { isAgentShell, resolveContext, type Flags } from "../config.js";
 import { fetchSecrets } from "../client.js";
 
 // Échappe une valeur pour un fichier .env (guillemets doubles + \n, \", \\).
@@ -16,6 +16,14 @@ export function toEnvLine(key: string, value: string): string {
 export async function exportCommand(
   flags: Flags & { format?: string },
 ): Promise<number> {
+  // Toutes les valeurs en clair sur la sortie : jamais pour un agent IA, quel
+  // qu'il soit (les règles de `physalis ai-rules` ne couvrent que certains agents).
+  if (isAgentShell()) {
+    process.stderr.write(
+      "Refusé : `physalis export` n'est pas disponible pour un agent IA. Utilise `physalis run -- <commande>`.\n",
+    );
+    return 2;
+  }
   const format = flags.format ?? "env";
   if (format !== "env" && format !== "json") {
     process.stderr.write("--format doit être `env` ou `json`.\n");

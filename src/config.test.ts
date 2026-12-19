@@ -13,6 +13,8 @@ import {
   resolveUrl,
   configPath,
   isAgentShell,
+  detectAgent,
+  AGENT_MARKERS,
   useKeychain,
 } from "./config.js";
 import type { Keychain } from "./keychain.js";
@@ -26,7 +28,8 @@ beforeEach(() => {
   useKeychain(null); // par défaut : pas de trousseau, tout dans le fichier
   root = mkdtempSync(join(tmpdir(), "physalis-cli-"));
   process.env.PHYSALIS_CONFIG_DIR = join(root, "home", ".physalis");
-  for (const k of ["PHYSALIS_URL", "PHYSALIS_TOKEN", "PHYSALIS_PROJECT", "PHYSALIS_ENV", "CLAUDECODE", "PHYSALIS_AGENT"]) {
+  // Les tests tournent souvent DANS un agent : ses marqueurs fausseraient tout.
+  for (const k of ["PHYSALIS_URL", "PHYSALIS_TOKEN", "PHYSALIS_PROJECT", "PHYSALIS_ENV", ...AGENT_MARKERS.map((m) => m.name)]) {
     delete process.env[k];
   }
   mkdirSync(join(root, "work"), { recursive: true });
@@ -154,6 +157,28 @@ test("shell d'agent : CLAUDECODE=1 ou PHYSALIS_AGENT=1", () => {
   assert.equal(isAgentShell({ CLAUDECODE: "1" }), true);
   assert.equal(isAgentShell({ PHYSALIS_AGENT: "1" }), true);
   assert.equal(isAgentShell({ CLAUDECODE: "0" }), false);
+});
+
+test("shell d'agent : les autres agents sont reconnus par leur propre variable", () => {
+  assert.equal(detectAgent({ HERMES_AGENT: "true", AI_AGENT: "hermes-agent" }), "hermes-agent");
+  assert.equal(detectAgent({ HERMES_AGENT: "true" }), "Hermes Agent");
+  assert.equal(detectAgent({ AI_AGENT: "opencode", OPENCODE: "1" }), "opencode");
+  assert.equal(detectAgent({ CODEX_THREAD_ID: "019a-thread" }), "Codex");
+  assert.equal(detectAgent({ GEMINI_CLI: "1" }), "Gemini CLI");
+  assert.equal(detectAgent({ GOOSE_TERMINAL: "1" }), "Goose");
+  assert.equal(detectAgent({ CLINE_ACTIVE: "true" }), "Cline");
+  assert.equal(detectAgent({ CURSOR_AGENT: "1" }), "Cursor");
+  assert.equal(detectAgent({ CLAUDECODE: "1" }), "Claude Code");
+});
+
+test("shell d'agent : une variable vide, à 0 ou à false ne compte pas", () => {
+  for (const v of ["", "0", "false", "FALSE"]) {
+    assert.equal(isAgentShell({ HERMES_AGENT: v, AI_AGENT: v, CLINE_ACTIVE: v }), false, JSON.stringify(v));
+  }
+});
+
+test("shell d'agent : rien de ce que porte un terminal d'humain", () => {
+  assert.equal(isAgentShell({ TERM_PROGRAM: "vscode", CI: "1", AGENT: "goose", CODEX_SANDBOX: "seatbelt" }), false);
 });
 
 test("dans le shell d'un agent, la session humaine n'est JAMAIS utilisée", () => {

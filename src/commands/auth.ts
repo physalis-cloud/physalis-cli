@@ -18,6 +18,7 @@ import {
   normalizeUrl,
   kindOfToken,
   configPath,
+  detectAgent,
   isAgentShell,
   type Flags,
 } from "../config.js";
@@ -178,7 +179,8 @@ export async function logoutCommand(flags: Flags & { ai?: boolean }): Promise<nu
 
 export function whoamiCommand(flags: Flags): number {
   const url = resolveUrl(flags);
-  const agent = isAgentShell();
+  const agentName = detectAgent();
+  const agent = agentName !== null;
   const stored = readStoredConfig();
   const instance = url ? (agent ? stored.aiInstances?.[url] : stored.instances[url]) : undefined;
   const fromEnv = Boolean(process.env.PHYSALIS_TOKEN);
@@ -188,6 +190,7 @@ export function whoamiCommand(flags: Flags): number {
   }
 
   const lines = [`url      : ${url}`];
+  if (agentName) lines.push(`agent    : ${agentName} (la CLI n'utilise que la session AGENT IA)`);
   if (fromEnv || flags.token) {
     const t = flags.token ?? process.env.PHYSALIS_TOKEN!;
     lines.push(`accès    : ${maskToken(t)} (${flags.token ? "--token" : "PHYSALIS_TOKEN"})`);

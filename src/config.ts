@@ -48,13 +48,50 @@ export type StoredConfig = {
 };
 
 /**
- * Shell d'un agent IA : Claude Code pose `CLAUDECODE=1` dans les commandes
- * qu'il lance ; `PHYSALIS_AGENT=1` couvre les autres agents. La CLI n'y utilise
- * QUE la session IA, jamais celle de l'humain. Contournable (`unset`) : c'est un
- * garde-fou contre l'erreur, la barrière reste le périmètre côté instance.
+ * Variables qu'un agent IA pose dans l'environnement des commandes qu'il lance,
+ * chacune prouvée par le code source de l'agent (relevé du 2026-12-19). Une
+ * variable vide, `0` ou `false` ne compte pas. Se tromper dans le sens « agent »
+ * ne fait que restreindre la CLI ; d'où la règle : jamais une variable qu'un
+ * terminal d'humain pourrait porter (`TERM_PROGRAM`, `CI`, un `AGENT` générique).
+ */
+export const AGENT_MARKERS: readonly { readonly name: string; readonly agent: string }[] = [
+  { name: "PHYSALIS_AGENT", agent: "agent déclaré (PHYSALIS_AGENT)" },
+  { name: "CLAUDECODE", agent: "Claude Code" },
+  // Nom standard posé par Hermes Agent (`hermes-agent`) et OpenCode (`opencode`).
+  { name: "AI_AGENT", agent: "" },
+  { name: "HERMES_AGENT", agent: "Hermes Agent" },
+  { name: "CODEX_THREAD_ID", agent: "Codex" },
+  { name: "GEMINI_CLI", agent: "Gemini CLI" },
+  { name: "OPENCODE", agent: "OpenCode" },
+  { name: "GOOSE_TERMINAL", agent: "Goose" },
+  // Terminal VS Code de Cline seulement (son exécution en arrière-plan ne pose rien).
+  { name: "CLINE_ACTIVE", agent: "Cline" },
+  // Confirmée par l'équipe de Cursor sur son forum, pas dans sa documentation.
+  { name: "CURSOR_AGENT", agent: "Cursor" },
+];
+
+function isSet(value: string | undefined): value is string {
+  return value !== undefined && value !== "" && value !== "0" && value.toLowerCase() !== "false";
+}
+
+/** L'agent dont la CLI voit la trace dans l'environnement, ou `null`. */
+export function detectAgent(env: NodeJS.ProcessEnv = process.env): string | null {
+  for (const m of AGENT_MARKERS) {
+    const v = env[m.name];
+    if (isSet(v)) return m.agent || v;
+  }
+  return null;
+}
+
+/**
+ * Shell d'un agent IA (voir `AGENT_MARKERS` ; `PHYSALIS_AGENT=1` pour un agent
+ * que la CLI ne reconnaît pas). La CLI n'y utilise QUE la session IA, jamais
+ * celle de l'humain, et refuse tout ce qui afficherait une valeur. Contournable
+ * (`unset`) : c'est un garde-fou contre l'erreur, la barrière reste le
+ * périmètre côté instance.
  */
 export function isAgentShell(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.CLAUDECODE === "1" || env.PHYSALIS_AGENT === "1";
+  return detectAgent(env) !== null;
 }
 
 /** Forme v1 (≤ 0.1.2) : un seul token, à plat. Lue puis convertie. */

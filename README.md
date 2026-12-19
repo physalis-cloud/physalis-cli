@@ -131,30 +131,54 @@ par Physalis. `physalis ssh-agent status` montre l'état et les clés,
 - Une session agent IA (`login --ai`) n'a pas accès aux clés SSH.
 - Windows : à venir (named pipe).
 
-## Travailler avec un agent IA (Claude Code)
+## Travailler avec un agent IA (Claude Code, Hermes, Codex…)
 
 L'agent a **sa propre session**, jamais la tienne :
 
 ```bash
-physalis ai-rules            # règles de refus → .claude/settings.json
 physalis login --ai          # depuis TON terminal
 ```
 
 Dans le navigateur, la demande est marquée **Agent IA** : tu coches les couples
 projet/environnement qu'il peut lire — **environnements de développement
 uniquement**, jamais la production. L'instance applique ce périmètre à chaque
-lecture, en plus de tes propres droits ; l'agent ne peut jamais faire
-`physalis pull`. Chaque lecture est tracée comme venant de l'agent.
+lecture, en plus de tes propres droits. Chaque lecture est tracée comme venant
+de l'agent.
 
-Dans le shell de l'agent (`CLAUDECODE=1`, ou `PHYSALIS_AGENT=1` pour un autre
-agent), la CLI **n'utilise que la session IA** : `physalis run -- npm test`
-marche dans le périmètre coché, et rien d'autre.
+Dans le shell de l'agent, la CLI **n'utilise que la session IA** :
+`physalis run -- npm test` marche dans le périmètre coché, sortie masquée, et
+la CLI refuse tout ce qui afficherait une valeur : `export`, `pull`,
+`accounts`, `secrets get`, `secrets --reveal` (la liste `physalis secrets` ne
+montre que les noms).
+
+Agents reconnus d'office, par la variable qu'ils posent dans les commandes
+qu'ils lancent (`physalis whoami` dit lequel) :
+
+| Agent | Variable |
+|---|---|
+| Claude Code | `CLAUDECODE=1` |
+| Hermes Agent | `HERMES_AGENT=true`, `AI_AGENT=hermes-agent` |
+| OpenCode | `OPENCODE=1`, `AI_AGENT=opencode` |
+| Codex CLI | `CODEX_THREAD_ID` |
+| Gemini CLI | `GEMINI_CLI=1` |
+| Goose | `GOOSE_TERMINAL=1` |
+| Cline (terminal VS Code) | `CLINE_ACTIVE=true` |
+| Cursor | `CURSOR_AGENT=1` |
+
+Un autre agent (Aider, Copilot, Windsurf…) : pose `PHYSALIS_AGENT=1` dans
+l'environnement de son terminal, et vérifie avec `physalis whoami`.
+
+Règles de refus côté agent, en plus : `physalis ai-rules` les donne pour Claude
+Code (`.claude/settings.json`). Pour un autre agent, bloque au moins la lecture
+de `~/.physalis/` dans sa liste de refus (Hermes : `approvals.deny` de
+`~/.hermes/config.yaml`).
 
 > ⚠️ Chez l'agent, `physalis run` masque d'office la sortie : un `printenv`
 > accidentel n'affiche que `<masqué par Physalis>`. Un agent qui transforme
 > une valeur avant de l'afficher la verrait quand même : ce qui le borne
 > réellement, c'est son périmètre (dev uniquement, choisi par toi) et la durée
-> de la session (12 h).
+> de la session (12 h). Ne te connecte pas avec ta propre session sur le compte
+> système où tourne l'agent : un `unset` suffirait à la lui rendre.
 
 ## Plusieurs projets, plusieurs instances
 

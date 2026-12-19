@@ -41,7 +41,7 @@ Options communes :
       --accounts  run : injecter aussi les comptes applicatifs lisibles par la
                   CLI (<COMPTE>_USERNAME / <COMPTE>_PASSWORD, mots de passe masqués)
       --tag       accounts, run --accounts : seulement les comptes de ce tag
-      --ai        login/logout : session AGENT IA (ex. Claude Code), périmètre
+      --ai        login/logout : session AGENT IA (Claude Code, Hermes…), périmètre
                   choisi dans le navigateur, dev uniquement, lecture seule
   -h, --help      cette aide
 
@@ -50,10 +50,13 @@ donne accès à tous tes projets de l'instance. Dans chaque projet, un
 .physalis.json (sans token, committable) indique url, project et env ; il est
 cherché en remontant les dossiers, comme .git.
 
-Agent IA (Claude Code) : « physalis ai-rules » donne les règles de refus à
-coller dans .claude/settings.json, puis « physalis login --ai » (depuis TON
-terminal) ouvre une session à part, limitée à ce que tu coches. Dans le shell
-de l'agent (CLAUDECODE=1), la CLI n'utilise que cette session.
+Agent IA : « physalis login --ai » (depuis TON terminal) ouvre une session à
+part, limitée à ce que tu coches. Dans le shell de l'agent, la CLI n'utilise
+que cette session, masque la sortie de « run » et refuse export, pull,
+accounts, secrets get et --reveal. Reconnus d'office : Claude Code, Hermes,
+Codex, Gemini CLI, OpenCode, Goose, Cline, Cursor (« whoami » dit lequel) ;
+pour un autre agent, pose PHYSALIS_AGENT=1 dans son environnement. Claude
+Code : « physalis ai-rules » donne en plus ses règles de refus.
 
 Comptes de test : « physalis accounts » rend les comptes de l'onglet Accès
 cochés « Lisible par la CLI » (un objet par compte : name, username, password).

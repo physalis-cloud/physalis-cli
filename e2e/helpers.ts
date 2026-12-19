@@ -116,12 +116,17 @@ export type CliResult = { code: number | null; stdout: string; stderr: string };
 
 /**
  * Lance `physalis <args>`. L'environnement est nettoyé de tout ce qui changerait
- * le parcours : variables PHYSALIS_*, et le marqueur d'agent IA (CLAUDECODE).
+ * le parcours : variables PHYSALIS_*, et les marqueurs d'agent IA (même liste
+ * que `AGENT_MARKERS` de src/config.ts : les tests tournent souvent dans un agent).
  */
+const AGENT_MARKERS = [
+  "CLAUDECODE", "AI_AGENT", "HERMES_AGENT", "CODEX_THREAD_ID", "GEMINI_CLI",
+  "OPENCODE", "GOOSE_TERMINAL", "CLINE_ACTIVE", "CURSOR_AGENT",
+];
 export function runCli(ws: Workspace, args: string[], extraEnv: NodeJS.ProcessEnv = {}): Promise<CliResult> {
   const env: NodeJS.ProcessEnv = {};
   for (const [k, v] of Object.entries(process.env)) {
-    if (k.startsWith("PHYSALIS_") || k === "CLAUDECODE") continue;
+    if (k.startsWith("PHYSALIS_") || AGENT_MARKERS.includes(k)) continue;
     env[k] = v;
   }
   Object.assign(env, { PHYSALIS_CONFIG_DIR: ws.configDir, PHYSALIS_NO_KEYCHAIN: "1" }, extraEnv);
